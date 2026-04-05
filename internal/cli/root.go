@@ -6,6 +6,19 @@ import (
 	"os"
 
 	"github.com/spf13/cobra"
+
+	"github.com/saaramrani/things-go/internal/config"
+	"github.com/saaramrani/things-go/internal/reader"
+	"github.com/saaramrani/things-go/internal/writer"
+)
+
+const version = "0.1.0"
+
+var configPath = config.DefaultPath()
+
+var (
+	thingsReader *reader.Reader
+	thingsWriter *writer.Writer
 )
 
 var rootCmd = &cobra.Command{
@@ -13,6 +26,26 @@ var rootCmd = &cobra.Command{
 	Short:         "A CLI for Things 3",
 	SilenceUsage:  true,
 	SilenceErrors: true,
+	PersistentPreRun: func(cmd *cobra.Command, args []string) {
+		if thingsReader == nil {
+			thingsReader = reader.NewDefaultReader()
+		}
+		if thingsWriter == nil {
+			thingsWriter = writer.NewDefaultWriter()
+		}
+	},
+}
+
+var versionCmd = &cobra.Command{
+	Use:   "version",
+	Short: "Print version info",
+	RunE: func(cmd *cobra.Command, args []string) error {
+		return printJSON(cmd, map[string]string{"version": version})
+	},
+}
+
+func init() {
+	rootCmd.AddCommand(versionCmd)
 }
 
 func Execute() {
