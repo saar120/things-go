@@ -52,7 +52,7 @@ func TestReaderListTodosWithTags(t *testing.T) {
 
 func TestReaderGetTodo(t *testing.T) {
 	fake := &fakeExecutor{
-		output: `{"id":"ABC","name":"Found it","status":"open","notes":"","tagNames":"","creationDate":"2026-04-06T10:00:00Z","modificationDate":"2026-04-06T10:00:00Z"}`,
+		output: `{"id":"ABC","name":"Found it","status":"open","notes":"","tagNames":"","creationDate":"2026-04-06T10:00:00Z","modificationDate":null,"project":{"id":"p1","name":"Proj"},"area":null}`,
 	}
 	r := NewReader(fake)
 
@@ -62,6 +62,12 @@ func TestReaderGetTodo(t *testing.T) {
 	}
 	if todo.Name != "Found it" {
 		t.Errorf("name = %s, want Found it", todo.Name)
+	}
+	if todo.Project == nil || todo.Project.Name != "Proj" {
+		t.Errorf("project = %v, want {p1, Proj}", todo.Project)
+	}
+	if todo.Area != nil {
+		t.Errorf("area should be nil, got %v", todo.Area)
 	}
 }
 

@@ -5,6 +5,12 @@ import (
 	"strings"
 )
 
+// Ref is a reference to a project or area (as returned by Things 3 JSON).
+type Ref struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
 type Todo struct {
 	ID               string   `json:"id"`
 	Name             string   `json:"name"`
@@ -12,13 +18,13 @@ type Todo struct {
 	Notes            string   `json:"notes"`
 	Tags             []string `json:"tags"`
 	CreationDate     string   `json:"creationDate"`
-	ModificationDate string   `json:"modificationDate"`
-	ActivationDate   *string  `json:"activationDate"`
+	ModificationDate *string  `json:"modificationDate"`
+	When             *string  `json:"when"`
 	DueDate          *string  `json:"dueDate"`
 	CompletionDate   *string  `json:"completionDate"`
 	CancellationDate *string  `json:"cancellationDate"`
-	Project          *string  `json:"project"`
-	Area             *string  `json:"area"`
+	Project          *Ref     `json:"project"`
+	Area             *Ref     `json:"area"`
 }
 
 type Project struct {
@@ -28,12 +34,12 @@ type Project struct {
 	Notes            string   `json:"notes"`
 	Tags             []string `json:"tags"`
 	CreationDate     string   `json:"creationDate"`
-	ModificationDate string   `json:"modificationDate"`
-	ActivationDate   *string  `json:"activationDate"`
+	ModificationDate *string  `json:"modificationDate"`
+	When             *string  `json:"when"`
 	DueDate          *string  `json:"dueDate"`
 	CompletionDate   *string  `json:"completionDate"`
 	CancellationDate *string  `json:"cancellationDate"`
-	Area             *string  `json:"area"`
+	Area             *Ref     `json:"area"`
 	Todos            []Todo   `json:"todos,omitempty"`
 }
 
@@ -48,21 +54,22 @@ type Tag struct {
 	Name string `json:"name"`
 }
 
-// appleScriptTodo mirrors the JSON from _private_experimental_ json
+// appleScriptTodo mirrors the JSON from _private_experimental_ json.
+// project/area come as objects {"id":"...","name":"..."} or null.
 type appleScriptTodo struct {
-	ID               string  `json:"id"`
-	Name             string  `json:"name"`
-	Status           string  `json:"status"`
-	Notes            string  `json:"notes"`
-	TagNames         string  `json:"tagNames"`
-	CreationDate     string  `json:"creationDate"`
-	ModificationDate string  `json:"modificationDate"`
-	ActivationDate   *string `json:"activationDate"`
-	DueDate          *string `json:"dueDate"`
-	CompletionDate   *string `json:"completionDate"`
-	CancellationDate *string `json:"cancellationDate"`
-	Project          *string `json:"project"`
-	Area             *string `json:"area"`
+	ID               string           `json:"id"`
+	Name             string           `json:"name"`
+	Status           string           `json:"status"`
+	Notes            string           `json:"notes"`
+	TagNames         string           `json:"tagNames"`
+	CreationDate     string           `json:"creationDate"`
+	ModificationDate *string          `json:"modificationDate"`
+	When             *string          `json:"when"`
+	DueDate          *string          `json:"dueDate"`
+	CompletionDate   *string          `json:"completionDate"`
+	CancellationDate *string          `json:"cancellationDate"`
+	Project          json.RawMessage  `json:"project"`
+	Area             json.RawMessage  `json:"area"`
 }
 
 func splitTags(tagNames string) []string {
@@ -80,6 +87,22 @@ func splitTags(tagNames string) []string {
 	return tags
 }
 
+func parseRef(raw json.RawMessage) *Ref {
+	if len(raw) == 0 || string(raw) == "null" {
+		return nil
+	}
+	var ref Ref
+	if err := json.Unmarshal(raw, &ref); err != nil {
+		// If it's not an object, try as a plain string (future-proofing)
+		var s string
+		if err2 := json.Unmarshal(raw, &s); err2 == nil {
+			return &Ref{Name: s}
+		}
+		return nil
+	}
+	return &ref
+}
+
 func todoFromRaw(raw appleScriptTodo) Todo {
 	return Todo{
 		ID:               raw.ID,
@@ -89,12 +112,12 @@ func todoFromRaw(raw appleScriptTodo) Todo {
 		Tags:             splitTags(raw.TagNames),
 		CreationDate:     raw.CreationDate,
 		ModificationDate: raw.ModificationDate,
-		ActivationDate:   raw.ActivationDate,
+		When:             raw.When,
 		DueDate:          raw.DueDate,
 		CompletionDate:   raw.CompletionDate,
 		CancellationDate: raw.CancellationDate,
-		Project:          raw.Project,
-		Area:             raw.Area,
+		Project:          parseRef(raw.Project),
+		Area:             parseRef(raw.Area),
 	}
 }
 
