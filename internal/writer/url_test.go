@@ -179,3 +179,16 @@ func TestBuildAddURLSpecialChars(t *testing.T) {
 		t.Errorf("title not properly encoded/decoded")
 	}
 }
+
+func TestBuildAddURLUsesPercentEncoding(t *testing.T) {
+	opts := AddOpts{Title: "Buy milk"}
+	u := BuildAddURL(opts)
+
+	// Things URL scheme needs %20, not + for spaces
+	if strings.Contains(u, "Buy+milk") {
+		t.Errorf("URL should use %%20 not + for spaces: %s", u)
+	}
+	if !strings.Contains(u, "Buy%20milk") {
+		t.Errorf("URL should contain Buy%%20milk: %s", u)
+	}
+}

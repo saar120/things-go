@@ -72,6 +72,12 @@ func addParam(q url.Values, key, value string) {
 	}
 }
 
+// encodeQuery encodes url.Values using %20 for spaces instead of +.
+// Things URL scheme doesn't decode + as space.
+func encodeQuery(q url.Values) string {
+	return strings.ReplaceAll(q.Encode(), "+", "%20")
+}
+
 func addBoolParam(q url.Values, key string, value bool) {
 	if value {
 		q.Set(key, "true")
@@ -100,7 +106,7 @@ func BuildAddURL(opts AddOpts) string {
 	addParam(q, "heading", opts.Heading)
 	addBoolParam(q, "completed", opts.Completed)
 	addBoolParam(q, "canceled", opts.Canceled)
-	return "things:///add?" + q.Encode()
+	return "things:///add?" + encodeQuery(q)
 }
 
 func BuildAddProjectURL(opts AddProjectOpts) string {
@@ -116,7 +122,7 @@ func BuildAddProjectURL(opts AddProjectOpts) string {
 	}
 	addBoolParam(q, "completed", opts.Completed)
 	addBoolParam(q, "canceled", opts.Canceled)
-	return "things:///add-project?" + q.Encode()
+	return "things:///add-project?" + encodeQuery(q)
 }
 
 func BuildUpdateURL(opts UpdateOpts) string {
@@ -144,7 +150,7 @@ func BuildUpdateURL(opts UpdateOpts) string {
 	addParam(q, "prepend-notes", opts.PrependNotes)
 	addBoolParam(q, "completed", opts.Completed)
 	addBoolParam(q, "canceled", opts.Canceled)
-	return "things:///update?" + q.Encode()
+	return "things:///update?" + encodeQuery(q)
 }
 
 func BuildUpdateProjectURL(opts UpdateProjectOpts) string {
@@ -162,11 +168,11 @@ func BuildUpdateProjectURL(opts UpdateProjectOpts) string {
 	addParam(q, "prepend-notes", opts.PrependNotes)
 	addBoolParam(q, "completed", opts.Completed)
 	addBoolParam(q, "canceled", opts.Canceled)
-	return "things:///update-project?" + q.Encode()
+	return "things:///update-project?" + encodeQuery(q)
 }
 
 func BuildShowURL(target string) string {
 	q := url.Values{}
 	q.Set("id", target)
-	return "things:///show?" + q.Encode()
+	return "things:///show?" + encodeQuery(q)
 }
