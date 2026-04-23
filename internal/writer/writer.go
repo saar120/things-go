@@ -43,6 +43,17 @@ func (w *Writer) UpdateProject(opts UpdateProjectOpts) error {
 	return w.opener.Open(BuildUpdateProjectURL(opts))
 }
 
+// Show opens a target (ID or built-in list) in Things.
 func (w *Writer) Show(target string) error {
 	return w.opener.Open(BuildShowURL(target))
+}
+
+// ShowWithOpts opens Things with the given ShowOpts (supports query/filter).
+func (w *Writer) ShowWithOpts(opts ShowOpts) error {
+	return w.opener.Open(BuildShowURL(opts))
+}
+
+// AddJSON executes the things:///add-json command with the given payload.
+func (w *Writer) AddJSON(opts AddJSONOpts) error {
+	return w.opener.Open(BuildAddJSONURL(opts))
 }

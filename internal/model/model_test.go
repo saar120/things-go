@@ -171,6 +171,83 @@ func TestTodoFromAppleScriptJSONEmptyTags(t *testing.T) {
 	}
 }
 
+func TestTodoFromAppleScriptJSONWithHeading(t *testing.T) {
+	input := `{
+		"id": "T1",
+		"name": "Under a heading",
+		"status": "open",
+		"notes": "",
+		"tagNames": "",
+		"creationDate": "2026-04-06T10:00:00Z",
+		"modificationDate": null,
+		"project": {"id": "p1", "name": "Proj"},
+		"heading": {"id": "h1", "name": "Phase 1"}
+	}`
+
+	todo, err := TodoFromAppleScriptJSON([]byte(input))
+	if err != nil {
+		t.Fatalf("parse error: %v", err)
+	}
+	if todo.Heading == nil || todo.Heading.ID != "h1" || todo.Heading.Name != "Phase 1" {
+		t.Errorf("Heading = %v, want {h1, Phase 1}", todo.Heading)
+	}
+}
+
+func TestHeadingFromAppleScriptJSON(t *testing.T) {
+	input := `{
+		"id": "H1",
+		"name": "Planning",
+		"archived": false,
+		"creationDate": "2026-04-06T10:00:00Z",
+		"modificationDate": null,
+		"project": {"id": "p1", "name": "My Project"}
+	}`
+	h, err := HeadingFromAppleScriptJSON([]byte(input))
+	if err != nil {
+		t.Fatalf("parse error: %v", err)
+	}
+	if h.ID != "H1" || h.Name != "Planning" {
+		t.Errorf("ID/Name = %s/%s", h.ID, h.Name)
+	}
+	if h.Archived {
+		t.Errorf("Archived should be false")
+	}
+	if h.Project == nil || h.Project.Name != "My Project" {
+		t.Errorf("Project = %v", h.Project)
+	}
+}
+
+func TestHeadingsFromAppleScriptJSONEmpty(t *testing.T) {
+	hs, err := HeadingsFromAppleScriptJSON([]byte(`[]`))
+	if err != nil {
+		t.Fatalf("parse error: %v", err)
+	}
+	if len(hs) != 0 {
+		t.Errorf("got %d headings, want 0", len(hs))
+	}
+}
+
+func TestHeadingArchivedTrue(t *testing.T) {
+	input := `{
+		"id": "H2",
+		"name": "Done",
+		"archived": true,
+		"creationDate": "2026-04-06T10:00:00Z",
+		"modificationDate": null,
+		"project": null
+	}`
+	h, err := HeadingFromAppleScriptJSON([]byte(input))
+	if err != nil {
+		t.Fatalf("parse error: %v", err)
+	}
+	if !h.Archived {
+		t.Errorf("Archived should be true")
+	}
+	if h.Project != nil {
+		t.Errorf("Project should be nil")
+	}
+}
+
 func TestProjectJSONOmitsEmptyTodos(t *testing.T) {
 	proj := Project{
 		ID:           "proj1",

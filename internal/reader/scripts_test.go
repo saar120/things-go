@@ -136,3 +136,132 @@ func TestSearchScriptEscapesInput(t *testing.T) {
 		t.Errorf("script did not escape search query\nGot:\n%s", script)
 	}
 }
+
+func TestHeadingsScript(t *testing.T) {
+	script := HeadingsScript("PROJ-UUID")
+	for _, want := range []string{
+		`headings of project id "PROJ-UUID"`,
+		`headingJSON`,
+	} {
+		if !strings.Contains(script, want) {
+			t.Errorf("script missing %q\nGot:\n%s", want, script)
+		}
+	}
+}
+
+func TestGetHeadingScript(t *testing.T) {
+	script := GetHeadingScript("H-UUID")
+	if !strings.Contains(script, `heading id "H-UUID"`) {
+		t.Errorf("script missing heading lookup\nGot:\n%s", script)
+	}
+}
+
+func TestTodosUnderHeadingScript(t *testing.T) {
+	script := TodosUnderHeadingScript("H-UUID")
+	if !strings.Contains(script, `to dos of heading id "H-UUID"`) {
+		t.Errorf("script missing todos-of-heading\nGot:\n%s", script)
+	}
+}
+
+func TestGetScriptIncludesHeadingFallback(t *testing.T) {
+	script := GetScript("ID1")
+	if !strings.Contains(script, `heading id "ID1"`) {
+		t.Errorf("get script should try heading lookup\nGot:\n%s", script)
+	}
+	if !strings.Contains(script, `project id "ID1"`) {
+		t.Errorf("get script should try project lookup\nGot:\n%s", script)
+	}
+	if !strings.Contains(script, `to do id "ID1"`) {
+		t.Errorf("get script should try to-do lookup\nGot:\n%s", script)
+	}
+}
+
+func TestSearchTodosScriptWithFilters(t *testing.T) {
+	script := SearchTodosScript(SearchOpts{
+		Query:     "milk",
+		InNotes:   true,
+		Tag:       "errands",
+		Status:    "open",
+		ProjectID: "PROJ-UUID",
+	})
+	for _, want := range []string{
+		`to dos of project id "PROJ-UUID"`,
+		`name contains "milk"`,
+		`notes contains "milk"`,
+		`tag names contains "errands"`,
+		`status is open`,
+	} {
+		if !strings.Contains(script, want) {
+			t.Errorf("script missing %q\nGot:\n%s", want, script)
+		}
+	}
+}
+
+func TestSearchTodosScriptExact(t *testing.T) {
+	script := SearchTodosScript(SearchOpts{Query: "Buy milk", Exact: true})
+	if !strings.Contains(script, `name is "Buy milk"`) {
+		t.Errorf("exact match should use `is`\nGot:\n%s", script)
+	}
+}
+
+func TestSearchTodosScriptCaseSensitive(t *testing.T) {
+	script := SearchTodosScript(SearchOpts{Query: "ABC", CaseSensitive: true})
+	if !strings.Contains(script, "considering case") {
+		t.Errorf("case-sensitive should wrap with considering case\nGot:\n%s", script)
+	}
+}
+
+func TestSearchProjectsScript(t *testing.T) {
+	script := SearchProjectsScript(SearchOpts{Query: "Trip", InNotes: true})
+	for _, want := range []string{
+		`projects whose`,
+		`name contains "Trip"`,
+		`notes contains "Trip"`,
+	} {
+		if !strings.Contains(script, want) {
+			t.Errorf("script missing %q\nGot:\n%s", want, script)
+		}
+	}
+}
+
+func TestSearchHeadingsScript(t *testing.T) {
+	script := SearchHeadingsScript(SearchOpts{Query: "Phase"})
+	if !strings.Contains(script, `headings whose name contains "Phase"`) {
+		t.Errorf("script missing heading search\nGot:\n%s", script)
+	}
+	if !strings.Contains(script, "headingJSON") {
+		t.Errorf("script should use headingJSON helper\nGot:\n%s", script)
+	}
+}
+
+func TestNormalizeSearchIn(t *testing.T) {
+	tests := []struct {
+		in   []string
+		want []string
+	}{
+		{nil, []string{"todos"}},
+		{[]string{}, []string{"todos"}},
+		{[]string{"todos"}, []string{"todos"}},
+		{[]string{"Projects", "headings"}, []string{"headings", "projects"}},
+		{[]string{"todos", "todos", "bogus"}, []string{"todos"}},
+		{[]string{"bogus"}, []string{"todos"}},
+	}
+	for _, tt := range tests {
+		got := NormalizeSearchIn(tt.in)
+		if !equalStrings(got, tt.want) {
+			t.Errorf("NormalizeSearchIn(%v) = %v, want %v", tt.in, got, tt.want)
+		}
+	}
+}
+
+func equalStrings(a, b []string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
+}

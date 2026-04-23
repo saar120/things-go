@@ -11,7 +11,7 @@ import (
 var validTargets = []string{
 	"inbox", "today", "upcoming", "anytime", "someday",
 	"completed", "canceled", "trash", "logbook",
-	"areas", "projects", "tags",
+	"areas", "projects", "tags", "headings",
 }
 
 var listCmd = &cobra.Command{
@@ -26,13 +26,15 @@ var (
 	flagTag       string
 	flagProjectID string
 	flagAreaID    string
+	flagHeadingID string
 	flagRecursive bool
 )
 
 func init() {
 	listCmd.Flags().StringVar(&flagTag, "tag", "", "filter by tag name")
-	listCmd.Flags().StringVar(&flagProjectID, "project", "", "filter by project UUID")
+	listCmd.Flags().StringVar(&flagProjectID, "project", "", "filter by project UUID (required for 'headings')")
 	listCmd.Flags().StringVar(&flagAreaID, "area", "", "filter by area UUID")
+	listCmd.Flags().StringVar(&flagHeadingID, "heading", "", "filter todos by heading UUID")
 	listCmd.Flags().BoolVar(&flagRecursive, "recursive", false, "include nested items")
 	rootCmd.AddCommand(listCmd)
 }
@@ -70,7 +72,23 @@ func runList(cmd *cobra.Command, args []string) error {
 			return ErrThings(err.Error())
 		}
 		return printJSON(cmd, tags)
+	case "headings":
+		if flagProjectID == "" {
+			return fmt.Errorf("--project <uuid> is required when listing headings")
+		}
+		headings, err := thingsReader.ListHeadings(flagProjectID)
+		if err != nil {
+			return ErrThings(err.Error())
+		}
+		return printJSON(cmd, headings)
 	default:
+		if flagHeadingID != "" {
+			todos, err := thingsReader.ListTodosUnderHeading(flagHeadingID)
+			if err != nil {
+				return ErrThings(err.Error())
+			}
+			return printJSON(cmd, todos)
+		}
 		todos, err := thingsReader.ListTodos(target, opts)
 		if err != nil {
 			return ErrThings(err.Error())

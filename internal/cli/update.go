@@ -27,11 +27,20 @@ var updateOpts struct {
 	appendChecklist  string
 	prependChecklist string
 	list             string
+	listID           string
 	heading          string
+	headingID        string
 	appendNotes      string
 	prependNotes     string
 	completed        bool
 	canceled         bool
+	creationDate     string
+	completionDate   string
+	reveal           bool
+	xSuccess         string
+	xError           string
+	xSource          string
+	clear            []string
 }
 
 func init() {
@@ -44,12 +53,21 @@ func init() {
 	updateCmd.Flags().StringVar(&updateOpts.checklist, "checklist", "", "replace checklist (comma-separated)")
 	updateCmd.Flags().StringVar(&updateOpts.appendChecklist, "append-checklist", "", "append checklist items")
 	updateCmd.Flags().StringVar(&updateOpts.prependChecklist, "prepend-checklist", "", "prepend checklist items")
-	updateCmd.Flags().StringVar(&updateOpts.list, "list", "", "move to project/area")
-	updateCmd.Flags().StringVar(&updateOpts.heading, "heading", "", "move to heading")
+	updateCmd.Flags().StringVar(&updateOpts.list, "list", "", "move to project/area (by name)")
+	updateCmd.Flags().StringVar(&updateOpts.listID, "list-id", "", "move to project/area (by UUID)")
+	updateCmd.Flags().StringVar(&updateOpts.heading, "heading", "", "move to heading (by name)")
+	updateCmd.Flags().StringVar(&updateOpts.headingID, "heading-id", "", "move to heading (by UUID)")
 	updateCmd.Flags().StringVar(&updateOpts.appendNotes, "append-notes", "", "append to notes")
 	updateCmd.Flags().StringVar(&updateOpts.prependNotes, "prepend-notes", "", "prepend to notes")
 	updateCmd.Flags().BoolVar(&updateOpts.completed, "completed", false, "mark as completed")
 	updateCmd.Flags().BoolVar(&updateOpts.canceled, "canceled", false, "mark as canceled")
+	updateCmd.Flags().StringVar(&updateOpts.creationDate, "creation-date", "", "ISO8601 creation date override")
+	updateCmd.Flags().StringVar(&updateOpts.completionDate, "completion-date", "", "ISO8601 completion date override")
+	updateCmd.Flags().BoolVar(&updateOpts.reveal, "reveal", false, "navigate to the updated item in Things")
+	updateCmd.Flags().StringVar(&updateOpts.xSuccess, "x-success", "", "x-callback-url on success")
+	updateCmd.Flags().StringVar(&updateOpts.xError, "x-error", "", "x-callback-url on error")
+	updateCmd.Flags().StringVar(&updateOpts.xSource, "x-source", "", "x-callback-url source app name")
+	updateCmd.Flags().StringSliceVar(&updateOpts.clear, "clear", nil, "clear a field: when|deadline|tags|notes|list|heading|checklist (repeatable)")
 	rootCmd.AddCommand(updateCmd)
 }
 
@@ -72,11 +90,20 @@ func runUpdate(cmd *cobra.Command, args []string) error {
 		AppendChecklist:  updateOpts.appendChecklist,
 		PrependChecklist: updateOpts.prependChecklist,
 		List:             updateOpts.list,
+		ListID:           updateOpts.listID,
 		Heading:          updateOpts.heading,
+		HeadingID:        updateOpts.headingID,
 		AppendNotes:      updateOpts.appendNotes,
 		PrependNotes:     updateOpts.prependNotes,
 		Completed:        updateOpts.completed,
 		Canceled:         updateOpts.canceled,
+		CreationDate:     updateOpts.creationDate,
+		CompletionDate:   updateOpts.completionDate,
+		Reveal:           updateOpts.reveal,
+		XSuccess:         updateOpts.xSuccess,
+		XError:           updateOpts.xError,
+		XSource:          updateOpts.xSource,
+		Clear:            updateOpts.clear,
 	})
 	if err != nil {
 		return err
