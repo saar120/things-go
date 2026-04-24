@@ -192,3 +192,129 @@ func TestBuildAddURLUsesPercentEncoding(t *testing.T) {
 		t.Errorf("URL should contain Buy%%20milk: %s", u)
 	}
 }
+
+func TestBuildAddURLWithIDParams(t *testing.T) {
+	opts := AddOpts{
+		Title:          "t",
+		ListID:         "PROJ-UUID",
+		HeadingID:      "HEAD-UUID",
+		CreationDate:   "2026-04-01T09:00:00Z",
+		CompletionDate: "2026-04-02T10:00:00Z",
+		Reveal:         true,
+		ShowQuickEntry: true,
+		XSuccess:       "myapp://ok",
+	}
+	u := BuildAddURL(opts)
+	parsed, _ := url.Parse(u)
+	q := parsed.Query()
+
+	cases := map[string]string{
+		"list-id":          "PROJ-UUID",
+		"heading-id":       "HEAD-UUID",
+		"creation-date":    "2026-04-01T09:00:00Z",
+		"completion-date":  "2026-04-02T10:00:00Z",
+		"reveal":           "true",
+		"show-quick-entry": "true",
+		"x-success":        "myapp://ok",
+	}
+	for k, want := range cases {
+		if got := q.Get(k); got != want {
+			t.Errorf("%s = %q, want %q", k, got, want)
+		}
+	}
+}
+
+func TestBuildAddProjectURLWithAreaID(t *testing.T) {
+	opts := AddProjectOpts{Title: "t", AreaID: "AREA-UUID", Reveal: true}
+	u := BuildAddProjectURL(opts)
+	parsed, _ := url.Parse(u)
+	q := parsed.Query()
+	if q.Get("area-id") != "AREA-UUID" {
+		t.Errorf("area-id = %s", q.Get("area-id"))
+	}
+	if q.Get("reveal") != "true" {
+		t.Errorf("reveal = %s", q.Get("reveal"))
+	}
+}
+
+func TestBuildUpdateURLWithClear(t *testing.T) {
+	opts := UpdateOpts{
+		ID:        "X",
+		AuthToken: "tok",
+		Clear:     []string{"when", "deadline", "tags", "bogus"},
+	}
+	u := BuildUpdateURL(opts)
+	// bogus should be dropped
+	if strings.Contains(u, "bogus") {
+		t.Errorf("bogus clear field should be dropped: %s", u)
+	}
+	for _, f := range []string{"when=", "deadline=", "tags="} {
+		if !strings.Contains(u, f) {
+			t.Errorf("expected %q in %s", f, u)
+		}
+	}
+}
+
+func TestBuildUpdateProjectURLWithClear(t *testing.T) {
+	opts := UpdateProjectOpts{
+		ID:        "X",
+		AuthToken: "tok",
+		Clear:     []string{"notes", "area"},
+	}
+	u := BuildUpdateProjectURL(opts)
+	for _, f := range []string{"notes=", "area="} {
+		if !strings.Contains(u, f) {
+			t.Errorf("expected %q in %s", f, u)
+		}
+	}
+}
+
+func TestBuildShowURLWithOpts(t *testing.T) {
+	u := BuildShowURL(ShowOpts{Query: "Work", Filter: "urgent,today"})
+	parsed, _ := url.Parse(u)
+	q := parsed.Query()
+	if q.Get("query") != "Work" {
+		t.Errorf("query = %s", q.Get("query"))
+	}
+	if q.Get("filter") != "urgent,today" {
+		t.Errorf("filter = %s", q.Get("filter"))
+	}
+	if q.Get("id") != "" {
+		t.Errorf("id should be empty when query is set")
+	}
+}
+
+func TestBuildShowURLIDTakesPrecedence(t *testing.T) {
+	u := BuildShowURL(ShowOpts{ID: "UUID-1", Query: "ignored"})
+	parsed, _ := url.Parse(u)
+	q := parsed.Query()
+	if q.Get("id") != "UUID-1" {
+		t.Errorf("id = %s", q.Get("id"))
+	}
+	if q.Get("query") != "" {
+		t.Errorf("query should be empty when id is set")
+	}
+}
+
+func TestBuildAddJSONURL(t *testing.T) {
+	payload := `[{"type":"to-do","attributes":{"title":"Hello"}}]`
+	opts := AddJSONOpts{Data: payload, AuthToken: "tok", Reveal: true}
+	u := BuildAddJSONURL(opts)
+	if !strings.HasPrefix(u, "things:///add-json?") {
+		t.Fatalf("wrong prefix: %s", u)
+	}
+	parsed, err := url.Parse(u)
+	if err != nil {
+		t.Fatalf("parse error: %v", err)
+	}
+	q := parsed.Query()
+	if q.Get("data") != payload {
+		t.Errorf("data round-trip failed:\n got: %q\n want: %q", q.Get("data"), payload)
+	}
+	if q.Get("auth-token") != "tok" {
+		t.Errorf("auth-token = %s", q.Get("auth-token"))
+	}
+	if q.Get("reveal") != "true" {
+		t.Errorf("reveal = %s", q.Get("reveal"))
+	}
+}

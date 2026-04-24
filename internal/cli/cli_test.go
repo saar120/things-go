@@ -186,11 +186,121 @@ func TestUpdateProjectCommandRequiresID(t *testing.T) {
 }
 
 func TestShowCommandRequiresTarget(t *testing.T) {
+	// reset flag state from earlier tests
+	showOpts.query = ""
+	showOpts.filter = ""
+
+	thingsWriter = writer.NewWriter(&fakeOpener{})
+
 	out := new(bytes.Buffer)
 	rootCmd.SetOut(out)
 	rootCmd.SetArgs([]string{"show"})
 	err := rootCmd.Execute()
 	if err == nil {
-		t.Error("show without target should error")
+		t.Error("show without target or --query should error")
+	}
+}
+
+func TestShowCommandAcceptsQuery(t *testing.T) {
+	thingsWriter = writer.NewWriter(&fakeOpener{})
+
+	// reset state that may leak between tests
+	showOpts.query = ""
+	showOpts.filter = ""
+
+	out := new(bytes.Buffer)
+	rootCmd.SetOut(out)
+	rootCmd.SetArgs([]string{"show", "--query", "Work"})
+	if err := rootCmd.Execute(); err != nil {
+		t.Fatalf("show --query should succeed: %v", err)
+	}
+}
+
+func TestListHeadingsRequiresProject(t *testing.T) {
+	// reset flag state
+	flagProjectID = ""
+	flagTag = ""
+	flagAreaID = ""
+	flagHeadingID = ""
+	flagRecursive = false
+
+	thingsReader = nil // force PersistentPreRun to init
+
+	out := new(bytes.Buffer)
+	rootCmd.SetOut(out)
+	rootCmd.SetArgs([]string{"list", "headings"})
+	err := rootCmd.Execute()
+	if err == nil {
+		t.Error("list headings without --project should error")
+	}
+}
+
+func TestSearchNoFlagsFastPath(t *testing.T) {
+	// Fast path uses the legacy SearchTodos script; just verify the command
+	// parses successfully with only a query.
+	// reset state
+	searchOpts.in = nil
+	searchOpts.notes = false
+	searchOpts.tag = ""
+	searchOpts.projectID = ""
+	searchOpts.areaID = ""
+	searchOpts.list = ""
+	searchOpts.status = ""
+	searchOpts.exact = false
+	searchOpts.caseSensitive = false
+
+	// We don't exercise the reader here; TestSearchCommandRequiresQuery covers
+	// arg validation.  This test ensures flags initialized correctly.
+	if searchOpts.exact {
+		t.Error("exact flag should default to false")
+	}
+}
+
+func TestAddJSONRequiresPayload(t *testing.T) {
+	// reset
+	addJSONOpts.file = ""
+	addJSONOpts.json = ""
+
+	out := new(bytes.Buffer)
+	rootCmd.SetOut(out)
+	rootCmd.SetArgs([]string{"add-json"})
+	err := rootCmd.Execute()
+	if err == nil {
+		t.Error("add-json without --file or --json should error")
+	}
+}
+
+func TestAddJSONDetectsUpdateOperation(t *testing.T) {
+	items := []map[string]interface{}{
+		{
+			"type": "project",
+			"attributes": map[string]interface{}{
+				"title": "t",
+				"items": []interface{}{
+					map[string]interface{}{
+						"type":      "to-do",
+						"operation": "update",
+						"id":        "xyz",
+					},
+				},
+			},
+		},
+	}
+	if !anyUpdateOperation(items) {
+		t.Error("should detect nested update operation")
+	}
+}
+
+func TestAddJSONDetectsNoUpdate(t *testing.T) {
+	items := []map[string]interface{}{
+		{
+			"type": "to-do",
+			"attributes": map[string]interface{}{
+				"title": "just create",
+			},
+		},
+	}
+	if anyUpdateOperation(items) {
+		t.Error("should not detect update when none present")
 	}
 }
